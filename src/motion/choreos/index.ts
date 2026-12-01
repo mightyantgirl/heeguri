@@ -1,9 +1,10 @@
 import { celebrate } from './celebrate'
+import { greet } from './greet'
 import { sample } from './sample'
 import type { ChoreographyDef } from './types'
 
 /** leva 드롭다운과 /render 페이지에 나오는 목록. 새 안무는 여기에 추가한다. */
-export const CHOREOGRAPHY_DEFS: ChoreographyDef[] = [celebrate, { name: sample.name, build: () => sample }]
+export const CHOREOGRAPHY_DEFS: ChoreographyDef[] = [celebrate, greet, { name: sample.name, build: () => sample }]
 
 export const CHOREOGRAPHY_NAMES = CHOREOGRAPHY_DEFS.map((d) => d.name)
 

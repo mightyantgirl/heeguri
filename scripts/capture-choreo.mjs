@@ -74,7 +74,7 @@ await page.getByText('choreo', { exact: true }).evaluate((el) => el.click())
 await page.waitForTimeout(500)
 await page.screenshot({ path: `${OUT}/leva-choreo.png` })
 const options = await page.evaluate(() => [...document.querySelectorAll('select option')].map((o) => o.textContent))
-report('leva에 안무 드롭다운', options.length === 2, JSON.stringify(options))
+report('leva에 안무 드롭다운', options.includes('sample') && options.length >= 2, JSON.stringify(options))
 // 이 확인은 길이가 고정된 sample 안무를 쓴다.
 const selectSample = async (target) => {
   await target.locator('select').first().selectOption({ label: 'sample' })

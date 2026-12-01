@@ -47,9 +47,18 @@ export function useMotionState(options: Options) {
   /** 안무는 idle에서 시작하거나, 재생 중인 안무를 다시 시작할 수 있다. */
   const canStartChoreo = () => machine.current.state === 'idle' || machine.current.state === 'choreo'
   const startChoreo = () => enter('choreo')
-  const finishChoreo = () => {
+  /** idleRestored: 안무가 끝나기 전에 idle 강도를 이미 1까지 올렸으면 true */
+  const finishChoreo = (idleRestored = false) => {
     enter('idle')
-    machine.current.recovery = { from: machine.current.idleWeight, elapsed: 0 }
+    const m = machine.current
+    if (idleRestored && idleEnabled) m.idleWeight = 1
+    m.recovery = { from: m.idleWeight, elapsed: 0 }
+  }
+  /** 안무의 끝부분에서 idle 강도를 미리 올린다. progress 0~1 */
+  const blendIdleOut = (progress: number) => {
+    const m = machine.current
+    if (m.state !== 'choreo' || !idleEnabled) return
+    m.idleWeight = Math.max(m.idleWeight, mix(choreo.idleWeight, 1, smooth(progress)))
   }
 
   /** 인트로를 처음부터 다시 실행한다. */
@@ -96,5 +105,5 @@ export function useMotionState(options: Options) {
     if (import.meta.env.DEV) Object.assign(window, { __motion: m })
   }
 
-  return { advance, triggerClick, replayIntro, canStartChoreo, startChoreo, finishChoreo }
+  return { advance, triggerClick, replayIntro, canStartChoreo, startChoreo, finishChoreo, blendIdleOut }
 }

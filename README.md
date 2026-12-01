@@ -52,7 +52,7 @@ npm run dev
 `src/components/Raccoon.tsx`의 `useFrame` 한 곳에서 합친다.
 
 - 좌우: `arm_L`, `foot_L`은 **화면 오른쪽**(캐릭터의 왼쪽)이다.
-- 팔 z 회전 범위: `arm_L` -50~30, `arm_R` -30~50 (`config.ts`). `celebrate` 안무만 이 제한을 푼다.
+- 팔 z 회전 범위: `arm_L` -50~30, `arm_R` -30~50 (`config.ts`). `celebrate`, `greet` 안무만 이 제한을 푼다.
 - 새 안무: `src/motion/choreos/`에 만들고 `choreos/index.ts` 목록에 추가한다. 기본 포즈에서 시작해 기본 포즈로 끝나야 한다.
 - `prefers-reduced-motion`이면 idle과 인트로를 끈다.
 - 색감: 조명(`config.ts`의 `LOOK_CONFIG`)과 텍스처를 `public/images/raccoon-ref.jpg`에 맞췄다. 조명을 바꾸면 색이 달라진다.

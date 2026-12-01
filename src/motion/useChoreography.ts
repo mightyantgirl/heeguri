@@ -73,7 +73,7 @@ export function useChoreography() {
    * 대기 중인 재생 요청을 처리한다. canStart가 false면(인트로, 클릭 반응 중) 요청을 버린다.
    * 재생을 시작했으면 true
    */
-  const takeRequest = (canStart: boolean, onFinished: () => void) => {
+  const takeRequest = (canStart: boolean, onFinished: (idleRestored: boolean) => void) => {
     const next = request.current
     request.current = null
     const choreography = next && built[next.name]
@@ -85,7 +85,7 @@ export function useChoreography() {
     run.current.blend = 0
     player.current.play(choreography, {
       onComplete: () => {
-        onFinished()
+        onFinished((choreography.idleBlendOut ?? 0) > 0)
         next.options.onComplete?.()
       },
     })
@@ -134,6 +134,14 @@ export function useChoreography() {
     stop,
     timing,
     face: () => run.current.face,
+    /** 재생 중인 안무가 idle을 미리 올리는 구간이면 진행률(0~1), 아니면 null */
+    idleBlendProgress: () => {
+      const current = player.current.choreography
+      const span = current?.idleBlendOut ?? 0
+      if (!current || span <= 0) return null
+      const left = current.duration - player.current.time
+      return left < span ? 1 - left / span : null
+    },
     /** 이번 프레임에 재생 중인 안무 */
     active: () => playingNow.current,
   }

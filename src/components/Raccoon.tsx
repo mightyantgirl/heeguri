@@ -141,15 +141,21 @@ export function Model({ shadowRef, renderRef, ...props }: ModelProps) {
       motion.replayIntro()
     }
     if (choreo.takeRequest(motion.canStartChoreo(), motion.finishChoreo)) motion.startChoreo()
-    const { state, stateTime, elapsed, idleWeight } = motion.advance(delta, intro.ready())
+    const machine = motion.advance(delta, intro.ready())
+    const { state, stateTime, elapsed } = machine
     const frame: MotionFrame = { state, stateTime, elapsed, delta }
 
+    // 안무를 먼저 계산한다. 안무가 끝나거나 끝부분에 들어가면 이번 프레임의 idle 강도가 달라진다.
+    const choreography = choreo.sample(frame)
+    const blend = choreo.idleBlendProgress()
+    if (blend !== null) motion.blendIdleOut(blend)
+
     let layers: Layer[] = [
-      { offsets: idle.sample(frame), weight: idleWeight },
+      { offsets: idle.sample(frame), weight: machine.idleWeight },
       { offsets: pointer.sample(frame), weight: 1 },
       { offsets: click.sample(frame), weight: 1 },
       { offsets: intro.sample(frame), weight: 1 },
-      { offsets: choreo.sample(frame), weight: 1 },
+      { offsets: choreography, weight: 1 },
     ]
     // 스크러버 미리보기: 렌더링 결과와 같도록 안무만 보여준다.
     const preview = state === 'idle' ? choreo.samplePreview() : null

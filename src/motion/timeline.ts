@@ -81,6 +81,11 @@ export interface Choreography {
   jointPivots?: boolean
   /** 팔 회전 제한(Z_LIMITS)을 이 안무에서만 풀어 준다. */
   ignoreLimits?: boolean
+  /**
+   * 마지막 이 시간(초) 동안 idle 강도를 1까지 올려, 끝나는 순간 idle과 이어지게 한다.
+   * 없으면 끝난 뒤에 복귀 시간에 걸쳐 올린다.
+   */
+  idleBlendOut?: number
 }
 
 const DEFAULT_EASE: Ease = 'easeInOutSine'
