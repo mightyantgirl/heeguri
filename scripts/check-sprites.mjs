@@ -5,7 +5,8 @@ import sharp from 'sharp'
 
 const MOTION = process.argv[2] ?? 'celebrate'
 const URL = process.env.APP_URL ?? 'http://localhost:5173/'
-const OUT = `screenshots/sprites`
+// celebrate의 결과는 기존 위치에, 다른 안무는 하위 폴더에 둔다.
+const OUT = MOTION === 'celebrate' ? 'screenshots/sprites' : `screenshots/sprites/${MOTION}`
 mkdirSync(OUT, { recursive: true })
 const meta = JSON.parse(readFileSync(`dist-mascot/${MOTION}.json`))
 const { frameWidth: W, frameHeight: H, frames, columns } = meta
@@ -82,12 +83,24 @@ function bounds(index) {
   return { left, right, top, bottom, at: (r) => top + (bottom - top) * r }
 }
 const at = (seconds) => Math.min(frames - 1, Math.round(seconds * meta.fps))
-const targets = [
+const topEar = (f) => extreme(f, (x) => x < W / 2, (_, y) => -y)
+const hand = (f) => { const b = bounds(f); return extreme(f, (_, y) => y > b.at(0.5) && y < b.at(0.75), (x) => -x) }
+const leftFoot = (f) => extreme(f, (x) => x < W / 2, (x, y) => y * 1000 - x)
+// greet는 머리가 팔 쪽으로 기울어, 볼보다 아래에서 찾아야 손이 잡힌다.
+const greetHand = (f) => { const b = bounds(f); return extreme(f, (x, y) => y > b.at(0.66) && y < b.at(0.8), (x) => -x) }
+const rightFoot = (f) => { const b = bounds(f); return extreme(f, (x, y) => x > W / 2 && y > b.at(0.86), (x) => x) }
+const greetTargets = [
+  ['ear', '기본 포즈 · 귀(갈색 가장자리)', 0, topEar],
+  ['wave-up', '손 흔들기 위 끝 · 손', at(0.7125), greetHand],
+  ['wave-down', '손 흔들기 아래 끝 · 손', at(0.8375), greetHand],
+  ['tilt-foot', '기울어진 상태 · 오른쪽 발', at(0.4), rightFoot],
+]
+const targets = MOTION === 'greet' ? greetTargets : [
   // [이름, 설명, 프레임, 찾을 지점]
   ['ear', '기본 포즈 · 귀(갈색 가장자리)', 0, (f) => extreme(f, (x) => x < W / 2, (_, y) => -y)],
   ['jump-arm', '점프 1 최고점 · 팔', at(0.44), (f) => { const b = bounds(f); return extreme(f, (_, y) => y > b.at(0.55) && y < b.at(0.8), (x) => x) }],
   ['wave-hand', '만세 · 손(밝은 털)', at(2.56), (f) => { const b = bounds(f); return extreme(f, (_, y) => y > b.at(0.5) && y < b.at(0.75), (x) => -x) }],
-  ['foot', '착지 · 발', at(0.875), (f) => extreme(f, (x) => x < W / 2, (x, y) => y * 1000 - x)],
+  ['foot', '착지 · 발', at(0.875), leftFoot],
 ]
 
 const browser = await chromium.launch({ channel: 'chrome' })

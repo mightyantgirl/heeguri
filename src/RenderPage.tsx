@@ -4,6 +4,8 @@
  *   /render?motion=celebrate&ui=0         조작 UI 숨김 (캡처용)
  *   &size=320                             캔버스 한 변(CSS px)
  *   &margin=0.05                          가장 크게 움직일 때에도 남기는 여백(프레임 대비 비율)
+ *   &fit=celebrate                        다른 안무의 움직임 범위로 카메라를 맞춘다. 스프라이트끼리
+ *                                         캐릭터의 크기와 위치를 같게 할 때 쓴다.
  *   &armRaise=80                          안무 설정값 바꿔 보기(나머지는 기본값. leva 값은 반영되지 않는다)
  * 바닥 그림자는 그리지 않는다.
  * 스크립트에서는 window.__render.setFrame(n)을 부른 뒤 화면을 캡처한다.
@@ -25,7 +27,7 @@ import type { Choreography } from './motion/timeline'
 import { CAMERA, GL_OPTIONS, TARGET } from './scene'
 
 const RENDER_FPS = 24
-const RESERVED = ['motion', 'choreo', 'frame', 'ui', 'size', 'margin']
+const RESERVED = ['motion', 'choreo', 'frame', 'ui', 'size', 'margin', 'fit']
 
 const query = new URLSearchParams(window.location.search)
 const numberParam = (key: string, fallback: number) => {
@@ -44,6 +46,10 @@ const overrides = Object.fromEntries(
 const CHOREOGRAPHIES: Record<string, Choreography> = Object.fromEntries(
   CHOREOGRAPHY_NAMES.map((n) => [n, buildChoreography(n, overrides)!]),
 )
+
+/** 카메라 범위를 정할 안무. 없으면 렌더링하는 안무 자신 */
+const FIT = query.get('fit') ?? ''
+const framingSource = (name: string) => CHOREOGRAPHIES[FIT] ?? CHOREOGRAPHIES[name]
 
 /** 카메라가 보는 범위. 원래 화면(0~1)에서 잘라낸 정사각형 */
 export interface Framing {
@@ -167,7 +173,7 @@ export default function RenderPage() {
 
   useEffect(() => {
     if (!stage || loading) return
-    if (framed.current?.name !== name) framed.current = { name, framing: fitCamera(CHOREOGRAPHIES[name]) }
+    if (framed.current?.name !== name) framed.current = { name, framing: fitCamera(framingSource(name)) }
     show(CHOREOGRAPHIES[name], frame)
     setApi(true)
   }, [stage, loading, name, frame, fitCamera, show])
@@ -184,7 +190,7 @@ export default function RenderPage() {
         const choreography = CHOREOGRAPHIES[next]
         if (!choreography) throw new Error(`안무가 없습니다: ${next}`)
         current = next
-        framed.current = { name: next, framing: fitCamera(choreography) }
+        framed.current = { name: next, framing: fitCamera(framingSource(next)) }
         renderApi.framing = framed.current.framing
         show(choreography, 0)
         return { duration: choreography.duration, frameCount: frameCount(choreography, RENDER_FPS) }

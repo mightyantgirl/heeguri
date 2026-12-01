@@ -66,6 +66,8 @@ node scripts/render-sprites.mjs celebrate   # assets/frames/, dist-mascot/ 생�
 node scripts/check-sprites.mjs celebrate    # 가장자리 검수, 확대 캡처
 ```
 
+안무 이름을 바꿔 실행한다(`celebrate`, `greet`). 모든 시트는 **`celebrate`의 움직임 범위로 카메라를 고정**해, 안무를 바꿔도 캐릭터의 크기와 위치가 같다. `celebrate`보다 크게 움직이는 안무를 추가하면 잘림 검사에 걸리므로, 두 번째 인자(`fit`)를 그 안무로 지정해 모든 시트를 다시 만든다.
+
 서버 주소가 다르면 `APP_URL=http://localhost:5174/` 환경 변수로 지정한다.
 `capture-*.mjs`는 각 모션의 동작 확인용이다.
 

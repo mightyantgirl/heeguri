@@ -1,0 +1,8 @@
+{
+  "frameWidth": 320,
+  "frameHeight": 320,
+  "frames": 45,
+  "columns": 9,
+  "fps": 24,
+  "loop": false
+}

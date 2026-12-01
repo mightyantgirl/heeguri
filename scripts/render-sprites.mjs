@@ -1,10 +1,13 @@
 // 안무를 스프라이트 시트로 렌더링한다. 개발 서버(npm run dev)를 켠 상태에서:
-//   node scripts/render-sprites.mjs [motion=celebrate]
+//   node scripts/render-sprites.mjs [motion=celebrate] [fit=celebrate]
+// fit: 카메라 범위를 정하는 안무. 모든 스프라이트가 같은 값을 써야 캐릭터의 크기와 위치가 같다.
+// 가장 크게 움직이는 celebrate가 기본값이다.
 import { mkdirSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { chromium } from 'playwright'
 import sharp from 'sharp'
 
 const MOTION = process.argv[2] ?? 'celebrate'
+const FIT = process.argv[3] ?? 'celebrate'
 const URL = process.env.APP_URL ?? 'http://localhost:5173/'
 const FRAME = 320
 const SUPERSAMPLE = 3 // 3배로 그린 뒤 줄여서 가장자리를 부드럽게 한다.
@@ -52,14 +55,14 @@ const page = await browser.newPage({ viewport: { width: FRAME, height: FRAME }, 
 const errors = []
 page.on('pageerror', (e) => errors.push(e.message))
 page.on('console', (m) => m.type() === 'error' && errors.push(m.text()))
-await page.goto(new globalThis.URL(`/render?motion=${MOTION}&ui=0&size=${FRAME}`, URL).href)
+await page.goto(new globalThis.URL(`/render?motion=${MOTION}&ui=0&size=${FRAME}&fit=${FIT}`, URL).href)
 await page.waitForFunction(() => window.__render, null, { timeout: 120000 })
 await page.waitForTimeout(1500)
 
 const info = await page.evaluate((name) => ({ ...window.__render.load(name), fps: window.__render.fps, framing: window.__render.framing }), MOTION)
 const grid = gridFor(info.frameCount)
 console.log(`${MOTION}: ${info.duration}초, ${info.frameCount}프레임, ${info.fps}fps`)
-console.log('카메라 고정 범위(원래 화면 대비):', JSON.stringify(info.framing, (_, v) => (typeof v === 'number' ? +v.toFixed(4) : v)))
+console.log(`카메라 고정 범위(${FIT} 기준, 원래 화면 대비):`, JSON.stringify(info.framing, (_, v) => (typeof v === 'number' ? +v.toFixed(4) : v)))
 
 mkdirSync(FRAMES_DIR, { recursive: true })
 mkdirSync(OUT_DIR, { recursive: true })
