@@ -1,0 +1,8 @@
+# 어느 PC에서 받아도 줄 끝이 같도록 고정한다.
+* text=auto eol=lf
+*.glb binary
+*.blend binary
+*.png binary
+*.jpg binary
+*.webp binary
+*.webm binary
