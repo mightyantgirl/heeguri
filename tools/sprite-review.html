@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <title>스프라이트 검수</title>
+    <link rel="icon" href="data:," />
+    <style>
+      body { margin: 0; padding: 16px; background: #888; font: 14px sans-serif; color: #111; }
+      .bar { display: flex; gap: 10px; align-items: center; margin-bottom: 12px; background: #fff; padding: 8px 12px; border-radius: 8px; }
+      .bar input[type='range'] { width: 320px; }
+      .row { display: flex; gap: 12px; margin-bottom: 12px; }
+      figure { margin: 0; }
+      figcaption { margin-bottom: 4px; font-weight: bold; }
+      canvas { display: block; }
+      .white { background: #fff; }
+      .black { background: #000; }
+      .view { width: 320px; height: 320px; cursor: crosshair; }
+      .zoom { width: 400px; height: 400px; image-rendering: pixelated; }
+    </style>
+  </head>
+  <body>
+    <!--
+      개발 서버에서 http://localhost:5173/tools/sprite-review.html
+      ?motion=celebrate&frame=0&zx=160&zy=40  (frame을 주면 멈춘 상태로 연다)
+    -->
+    <div class="bar">
+      <button id="play">일시정지</button>
+      <input id="scrub" type="range" min="0" value="0" />
+      <span id="label"></span>
+      <label><input id="loop" type="checkbox" checked /> 반복 재생(검수용)</label>
+      <span>화면을 클릭하면 그 지점을 10배로 확대합니다.</span>
+    </div>
+    <div class="row">
+      <figure><figcaption>흰 배경</figcaption><canvas class="view white"></canvas></figure>
+      <figure><figcaption>검은 배경</figcaption><canvas class="view black"></canvas></figure>
+    </div>
+    <div class="row">
+      <figure><figcaption>확대 · 흰 배경</figcaption><canvas class="zoom white"></canvas></figure>
+      <figure><figcaption>확대 · 검은 배경</figcaption><canvas class="zoom black"></canvas></figure>
+    </div>
+    <script type="module">
+      const query = new URLSearchParams(location.search)
+      const motion = query.get('motion') ?? 'celebrate'
+      const meta = await (await fetch(`/dist-mascot/${motion}.json`, { cache: 'no-store' })).json()
+      const sheet = new Image()
+      sheet.src = `/dist-mascot/${motion}.webp?t=${Date.now()}`
+      await sheet.decode()
+
+      const { frameWidth: w, frameHeight: h, frames, columns, fps } = meta
+      const views = [...document.querySelectorAll('.view')]
+      const zooms = [...document.querySelectorAll('.zoom')]
+      const SPAN = 40 // 확대할 영역의 한 변(원본 px)
+      for (const c of views) Object.assign(c, { width: w, height: h })
+      for (const c of zooms) Object.assign(c, { width: SPAN, height: SPAN })
+
+      let frame = Number(query.get('frame') ?? 0)
+      let playing = !query.has('frame')
+      let center = [Number(query.get('zx') ?? w / 2), Number(query.get('zy') ?? h / 2)]
+      const scrub = document.getElementById('scrub')
+      scrub.max = frames - 1
+
+      function draw() {
+        const sx = (frame % columns) * w
+        const sy = Math.floor(frame / columns) * h
+        for (const canvas of views) {
+          const ctx = canvas.getContext('2d')
+          ctx.clearRect(0, 0, w, h)
+          ctx.drawImage(sheet, sx, sy, w, h, 0, 0, w, h)
+        }
+        const zx = Math.min(w - SPAN, Math.max(0, Math.round(center[0] - SPAN / 2)))
+        const zy = Math.min(h - SPAN, Math.max(0, Math.round(center[1] - SPAN / 2)))
+        for (const canvas of zooms) {
+          const ctx = canvas.getContext('2d')
+          ctx.imageSmoothingEnabled = false
+          ctx.clearRect(0, 0, SPAN, SPAN)
+          ctx.drawImage(sheet, sx + zx, sy + zy, SPAN, SPAN, 0, 0, SPAN, SPAN)
+        }
+        scrub.value = frame
+        document.getElementById('label').textContent = `${frame + 1} / ${frames} 프레임 · ${fps}fps · 확대 (${zx}, ${zy})`
+        document.getElementById('play').textContent = playing ? '일시정지' : '재생'
+      }
+
+      let start = performance.now() - (frame / fps) * 1000
+      function tick(now) {
+        if (playing) {
+          let next = Math.floor(((now - start) / 1000) * fps)
+          if (next >= frames) {
+            if (document.getElementById('loop').checked) {
+              start = now
+              next = 0
+            } else {
+              next = frames - 1
+              playing = false
+            }
+          }
+          if (next !== frame) {
+            frame = next
+            draw()
+          }
+        }
+        requestAnimationFrame(tick)
+      }
+
+      document.getElementById('play').onclick = () => {
+        playing = !playing
+        if (playing && frame >= frames - 1) frame = 0
+        start = performance.now() - (frame / fps) * 1000
+        draw()
+      }
+      scrub.oninput = () => {
+        playing = false
+        frame = Number(scrub.value)
+        draw()
+      }
+      for (const canvas of views) {
+        canvas.onclick = (e) => {
+          center = [e.offsetX, e.offsetY]
+          draw()
+        }
+      }
+      draw()
+      requestAnimationFrame(tick)
+      window.__review = {
+        show(nextFrame, x, y) {
+          playing = false
+          frame = nextFrame
+          center = [x, y]
+          draw()
+        },
+        get frame() {
+          return frame
+        },
+      }
+    </script>
+  </body>
+</html>
